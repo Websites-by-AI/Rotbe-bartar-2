@@ -1,22 +1,31 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: API specification for Rotbe Bartar referral platform
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: public
+    description: Public endpoints
+  - name: admin
+    description: Admin management
+  - name: referrer
+    description: Referrer dashboard
+  - name: studio
+    description: Content studio
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +33,482 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/send-otp:
+    post:
+      operationId: sendOtp
+      tags: [auth]
+      summary: Send OTP to phone number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendOtpInput"
+      responses:
+        "200":
+          description: OTP sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/verify-otp:
+    post:
+      operationId: verifyOtp
+      tags: [auth]
+      summary: Verify OTP and get JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyOtpInput"
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user info
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /public/settings:
+    get:
+      operationId: getPublicSettings
+      tags: [public]
+      summary: Get public settings (pricing)
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
+  /public/referrer/{code}:
+    get:
+      operationId: getReferrerByCode
+      tags: [public]
+      summary: Get referrer by referral code
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Referrer info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicReferrer"
+
+  /public/register:
+    post:
+      operationId: registerUser
+      tags: [public]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationInput"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Registration"
+
+  /public/pay/{regId}:
+    post:
+      operationId: payRegistration
+      tags: [public]
+      summary: Process payment for registration
+      parameters:
+        - name: regId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInput"
+      responses:
+        "200":
+          description: Payment processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentResponse"
+
+  /admin/referrers:
+    post:
+      operationId: createReferrer
+      tags: [admin]
+      summary: Create new referrer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReferrerInput"
+      responses:
+        "201":
+          description: Referrer created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Referrer"
+    get:
+      operationId: listReferrers
+      tags: [admin]
+      summary: List all referrers
+      responses:
+        "200":
+          description: List of referrers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Referrer"
+
+  /admin/referrers/{id}:
+    patch:
+      operationId: updateReferrer
+      tags: [admin]
+      summary: Update a referrer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReferrerUpdate"
+      responses:
+        "200":
+          description: Referrer updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Referrer"
+
+  /admin/registrations:
+    get:
+      operationId: listAdminRegistrations
+      tags: [admin]
+      summary: List all registrations
+      responses:
+        "200":
+          description: List of registrations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Registration"
+
+  /admin/payouts:
+    get:
+      operationId: listPayouts
+      tags: [admin]
+      summary: List all payout requests
+      responses:
+        "200":
+          description: List of payouts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payout"
+
+  /admin/payouts/{id}:
+    patch:
+      operationId: updatePayoutStatus
+      tags: [admin]
+      summary: Update payout status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PayoutStatusUpdate"
+      responses:
+        "200":
+          description: Payout updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payout"
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get overall statistics
+      responses:
+        "200":
+          description: Admin stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/settings:
+    get:
+      operationId: getAdminSettings
+      tags: [admin]
+      summary: Get settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    put:
+      operationId: updateAdminSettings
+      tags: [admin]
+      summary: Update settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsInput"
+      responses:
+        "200":
+          description: Settings updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
+  /referrer/me:
+    get:
+      operationId: getReferrerMe
+      tags: [referrer]
+      summary: Get my referrer info
+      responses:
+        "200":
+          description: Referrer info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Referrer"
+
+  /referrer/registrations:
+    get:
+      operationId: getReferrerRegistrations
+      tags: [referrer]
+      summary: Get my registrations
+      responses:
+        "200":
+          description: My registrations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Registration"
+
+  /referrer/payout:
+    post:
+      operationId: requestPayout
+      tags: [referrer]
+      summary: Request a payout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PayoutRequestInput"
+      responses:
+        "201":
+          description: Payout requested
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payout"
+
+  /referrer/payouts:
+    get:
+      operationId: getReferrerPayouts
+      tags: [referrer]
+      summary: Get my payout history
+      responses:
+        "200":
+          description: Payout history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payout"
+
+  /referrer/iban:
+    put:
+      operationId: updateIban
+      tags: [referrer]
+      summary: Update IBAN number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IbanInput"
+      responses:
+        "200":
+          description: IBAN updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Referrer"
+
+  /studio/generate:
+    post:
+      operationId: generateContent
+      tags: [studio]
+      summary: Generate content with AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateContentInput"
+      responses:
+        "200":
+          description: Generated content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentItem"
+
+  /studio/prompt:
+    post:
+      operationId: generatePrompt
+      tags: [studio]
+      summary: Generate a prompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GeneratePromptInput"
+      responses:
+        "200":
+          description: Generated prompt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PromptResponse"
+
+  /studio/list:
+    get:
+      operationId: listStudioContent
+      tags: [studio]
+      summary: List saved content
+      responses:
+        "200":
+          description: Content list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContentItem"
+
+  /studio/{id}:
+    get:
+      operationId: getStudioContent
+      tags: [studio]
+      summary: Get a content item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Content item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentItem"
+    put:
+      operationId: updateStudioContent
+      tags: [studio]
+      summary: Update a content item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentItemUpdate"
+      responses:
+        "200":
+          description: Content updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentItem"
+    delete:
+      operationId: deleteStudioContent
+      tags: [studio]
+      summary: Delete a content item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +519,319 @@ components:
       required:
         - status
 
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    SendOtpInput:
+      type: object
+      required: [phone]
+      properties:
+        phone:
+          type: string
+
+    VerifyOtpInput:
+      type: object
+      required: [phone, code]
+      properties:
+        phone:
+          type: string
+        code:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, phone, role]
+      properties:
+        id:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+          enum: [admin, referrer, registrant]
+        name:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    Settings:
+      type: object
+      required: [registrationFee, referrerCommission]
+      properties:
+        registrationFee:
+          type: integer
+        referrerCommission:
+          type: integer
+        updatedAt:
+          type: ["string", "null"]
+
+    SettingsInput:
+      type: object
+      properties:
+        registrationFee:
+          type: integer
+        referrerCommission:
+          type: integer
+
+    PublicReferrer:
+      type: object
+      required: [id, name, code]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        code:
+          type: string
+        totalRegistrations:
+          type: integer
+
+    Referrer:
+      type: object
+      required: [id, userId, code, name]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        phone:
+          type: ["string", "null"]
+        iban:
+          type: ["string", "null"]
+        totalRegistrations:
+          type: integer
+        totalEarnings:
+          type: integer
+        pendingEarnings:
+          type: integer
+        paidEarnings:
+          type: integer
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    ReferrerInput:
+      type: object
+      required: [name, phone]
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        iban:
+          type: ["string", "null"]
+
+    ReferrerUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        iban:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+
+    RegistrationInput:
+      type: object
+      required: [name, phone, referralCode]
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type: ["string", "null"]
+        referralCode:
+          type: string
+
+    Registration:
+      type: object
+      required: [id, name, phone, status]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, paid, cancelled]
+        referralCode:
+          type: ["string", "null"]
+        referrerId:
+          type: ["string", "null"]
+        amount:
+          type: integer
+        createdAt:
+          type: string
+
+    PaymentInput:
+      type: object
+      required: [method]
+      properties:
+        method:
+          type: string
+
+    PaymentResponse:
+      type: object
+      required: [success, registrationId]
+      properties:
+        success:
+          type: boolean
+        registrationId:
+          type: string
+        message:
+          type: ["string", "null"]
+
+    Payout:
+      type: object
+      required: [id, referrerId, amount, status]
+      properties:
+        id:
+          type: string
+        referrerId:
+          type: string
+        referrerName:
+          type: ["string", "null"]
+        amount:
+          type: integer
+        status:
+          type: string
+          enum: [pending, approved, paid, rejected]
+        iban:
+          type: ["string", "null"]
+        note:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    PayoutRequestInput:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          type: integer
+
+    PayoutStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [pending, approved, paid, rejected]
+        note:
+          type: ["string", "null"]
+
+    IbanInput:
+      type: object
+      required: [iban]
+      properties:
+        iban:
+          type: string
+
+    AdminStats:
+      type: object
+      required: [totalReferrers, totalRegistrations, totalRevenue, totalPayouts, pendingPayouts]
+      properties:
+        totalReferrers:
+          type: integer
+        totalRegistrations:
+          type: integer
+        paidRegistrations:
+          type: integer
+        totalRevenue:
+          type: integer
+        totalPayouts:
+          type: integer
+        pendingPayouts:
+          type: integer
+        topReferrers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Referrer"
+
+    GenerateContentInput:
+      type: object
+      required: [type, topic]
+      properties:
+        type:
+          type: string
+          enum: [blog, video_script, notebook, social_post, resume_summary]
+        topic:
+          type: string
+        keywords:
+          type: ["string", "null"]
+        tone:
+          type: ["string", "null"]
+        length:
+          type: ["string", "null"]
+          enum: [short, medium, long, "null"]
+
+    GeneratePromptInput:
+      type: object
+      required: [type, topic]
+      properties:
+        type:
+          type: string
+        topic:
+          type: string
+
+    PromptResponse:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+
+    ContentItem:
+      type: object
+      required: [id, type, topic, content]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        topic:
+          type: string
+        content:
+          type: string
+        prompt:
+          type: ["string", "null"]
+        userId:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    ContentItemUpdate:
+      type: object
+      properties:
+        content:
+          type: string
+        topic:
+          type: string

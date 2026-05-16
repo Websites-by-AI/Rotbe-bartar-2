@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "رتبه برتر"
+version = "1.0.0"
+id = "artifacts/rotbe-bartar"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22393
+
+[services.development]
+run = "pnpm --filter @workspace/rotbe-bartar run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/rotbe-bartar", "run", "build" ]
+publicDir = "artifacts/rotbe-bartar/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22393"
+BASE_PATH = "/"
