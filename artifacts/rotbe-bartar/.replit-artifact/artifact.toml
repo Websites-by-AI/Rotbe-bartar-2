@@ -22,6 +22,10 @@ build = [ "pnpm", "--filter", "@workspace/rotbe-bartar", "run", "build" ]
 publicDir = "artifacts/rotbe-bartar/dist/public"
 serve = "static"
 
+[services.production.buildEnv]
+BASE_PATH = "/"
+NODE_ENV = "production"
+
 [[services.production.rewrites]]
 from = "/*"
 to = "/index.html"
